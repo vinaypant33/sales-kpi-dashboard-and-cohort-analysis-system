@@ -1,0 +1,7 @@
+{
+  "models": [
+    {"name": "stg_orders",    "path": "staging/stg_orders.sql",    "materialized": "view"},
+    {"name": "stg_customers", "path": "staging/stg_customers.sql", "materialized": "view"},
+    {"name": "stg_targets",   "path": "staging/stg_targets.sql",   "materialized": "view"}
+  ]
+}

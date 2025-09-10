@@ -1,0 +1,41 @@
+"""Build the SQL models listed in models/manifest.json, in order.
+
+Each model is a SELECT statement in its own file. Views are cheap and always
+current; tables are rebuilt on every run, so the marts are a pure function of
+the raw tables.
+"""
+from __future__ import annotations
+
+import json
+import sqlite3
+import time
+from pathlib import Path
+
+from .load import MODELS
+
+
+def manifest(models_dir: Path = MODELS) -> list[dict]:
+    spec = json.loads((models_dir / "manifest.json").read_text())["models"]
+    names = [m["name"] for m in spec]
+    if len(names) != len(set(names)):
+        raise ValueError("duplicate model names in manifest")
+    for m in spec:
+        if m["materialized"] not in ("view", "table"):
+            raise ValueError(f"{m['name']}: materialized must be view or table")
+    return spec
+
+
+def build(conn: sqlite3.Connection, models_dir: Path = MODELS) -> list[dict]:
+    timings = []
+    for m in manifest(models_dir):
+        sql = (models_dir / m["path"]).read_text().strip().rstrip(";")
+        kind = "VIEW" if m["materialized"] == "view" else "TABLE"
+        started = time.perf_counter()
+        conn.execute(f"DROP VIEW IF EXISTS {m['name']}")
+        conn.execute(f"DROP TABLE IF EXISTS {m['name']}")
+        conn.execute(f"CREATE {kind} {m['name']} AS {sql}")
+        rows = conn.execute(f"SELECT COUNT(*) FROM {m['name']}").fetchone()[0]
+        timings.append({"model": m["name"], "materialized": m["materialized"], "rows": rows,
+                        "seconds": round(time.perf_counter() - started, 3)})
+    conn.commit()
+    return timings
