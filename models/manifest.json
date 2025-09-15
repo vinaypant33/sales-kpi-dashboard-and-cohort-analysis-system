@@ -1,7 +1,34 @@
 {
   "models": [
-    {"name": "stg_orders",    "path": "staging/stg_orders.sql",    "materialized": "view"},
-    {"name": "stg_customers", "path": "staging/stg_customers.sql", "materialized": "view"},
-    {"name": "stg_targets",   "path": "staging/stg_targets.sql",   "materialized": "view"}
+    {
+      "name": "stg_orders",
+      "path": "staging/stg_orders.sql",
+      "materialized": "view"
+    },
+    {
+      "name": "stg_customers",
+      "path": "staging/stg_customers.sql",
+      "materialized": "view"
+    },
+    {
+      "name": "stg_targets",
+      "path": "staging/stg_targets.sql",
+      "materialized": "view"
+    },
+    {
+      "name": "fct_orders",
+      "path": "marts/fct_orders.sql",
+      "materialized": "table"
+    },
+    {
+      "name": "dim_customer",
+      "path": "marts/dim_customer.sql",
+      "materialized": "table"
+    },
+    {
+      "name": "mart_monthly_kpis",
+      "path": "marts/mart_monthly_kpis.sql",
+      "materialized": "table"
+    }
   ]
 }

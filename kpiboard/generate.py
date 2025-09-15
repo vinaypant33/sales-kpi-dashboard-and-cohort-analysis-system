@@ -81,18 +81,24 @@ def generate(start: str = "2023-01", months: int = 30, seed: int = 21) -> dict[s
     orders_df = pd.DataFrame(orders).sort_values(["order_date", "order_id"]).reset_index(drop=True)
     customers_df = pd.DataFrame(customers)
 
-    # targets: last year's actuals for the month plus a growth ambition, rounded
-    # like a finance plan; year one uses a flat plan from the first quarter's run rate
     seg_of = customers_df.set_index("customer_id")["segment"]
     o = orders_df[orders_df["status"] == "completed"].assign(
         month=orders_df["order_date"].str[:7], segment=lambda d: d["customer_id"].map(seg_of),
         revenue=lambda d: d["quantity"] * d["unit_price"] * (1 - d["discount_pct"]))
     actual = o.groupby(["month", "segment"])["revenue"].sum()
+
+    # targets: a rolling plan set from the run rate of the three months before,
+    # adjusted for the month's seasonality and an 8% stretch, rounded like a
+    # finance plan; the first quarter has no run rate, so it lands within +/-8%
     targets = []
-    for period in periods:
+    for i, period in enumerate(periods):
         for seg in SEGMENTS:
-            prev = actual.get((str(period - 12), seg))
-            base = prev * 1.15 if prev is not None else actual.xs(seg, level="segment").iloc[:3].mean() * 1.1
+            if i >= 3:
+                history = [actual.get((str(period - k), seg), 0.0) / SEASON[(period - k).month]
+                           for k in (1, 2, 3)]
+                base = sum(history) / 3 * SEASON[period.month] * 1.08
+            else:
+                base = actual.get((str(period), seg), 0.0) * rng.uniform(0.92, 1.08)
             targets.append({"month": str(period), "segment": seg, "revenue_target": round(base, -3)})
     return {"orders": orders_df, "customers": customers_df, "targets": pd.DataFrame(targets)}
 
