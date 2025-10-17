@@ -8,7 +8,12 @@
     {
       "name": "stg_customers",
       "path": "staging/stg_customers.sql",
-      "materialized": "view"
+      "materialized": "table",
+      "indexes": [
+        [
+          "customer_id"
+        ]
+      ]
     },
     {
       "name": "stg_targets",
@@ -18,7 +23,19 @@
     {
       "name": "fct_orders",
       "path": "marts/fct_orders.sql",
-      "materialized": "table"
+      "materialized": "table",
+      "indexes": [
+        [
+          "customer_id"
+        ],
+        [
+          "order_month",
+          "segment"
+        ],
+        [
+          "cohort_month"
+        ]
+      ]
     },
     {
       "name": "dim_customer",

@@ -2,7 +2,7 @@
 
 Each model is a SELECT statement in its own file. Views are cheap and always
 current; tables are rebuilt on every run, so the marts are a pure function of
-the raw tables.
+the raw tables. A table model can list `indexes` for the joins that read it.
 """
 from __future__ import annotations
 
@@ -34,6 +34,10 @@ def build(conn: sqlite3.Connection, models_dir: Path = MODELS) -> list[dict]:
         conn.execute(f"DROP VIEW IF EXISTS {m['name']}")
         conn.execute(f"DROP TABLE IF EXISTS {m['name']}")
         conn.execute(f"CREATE {kind} {m['name']} AS {sql}")
+        for cols in m.get("indexes", []):
+            if kind == "VIEW":
+                raise ValueError(f"{m['name']}: views cannot have indexes")
+            conn.execute(f"CREATE INDEX ix_{m['name']}_{'_'.join(cols)} ON {m['name']}({', '.join(cols)})")
         rows = conn.execute(f"SELECT COUNT(*) FROM {m['name']}").fetchone()[0]
         timings.append({"model": m["name"], "materialized": m["materialized"], "rows": rows,
                         "seconds": round(time.perf_counter() - started, 3)})
