@@ -46,6 +46,17 @@
       "name": "mart_monthly_kpis",
       "path": "marts/mart_monthly_kpis.sql",
       "materialized": "table"
+    },
+    {
+      "name": "mart_cohort_retention",
+      "path": "marts/mart_cohort_retention.sql",
+      "materialized": "table",
+      "indexes": [
+        [
+          "segment",
+          "cohort_month"
+        ]
+      ]
     }
   ]
 }
