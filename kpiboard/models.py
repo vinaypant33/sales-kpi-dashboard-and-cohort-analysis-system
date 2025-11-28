@@ -25,14 +25,22 @@ def manifest(models_dir: Path = MODELS) -> list[dict]:
     return spec
 
 
+def drop_existing(conn: sqlite3.Connection, name: str) -> None:
+    """Drop whatever object holds the name. `DROP VIEW IF EXISTS` raises when the
+    name is a table, so the type has to be looked up first."""
+    row = conn.execute("SELECT type FROM sqlite_master WHERE name = ? AND type IN ('table', 'view')",
+                       (name,)).fetchone()
+    if row:
+        conn.execute(f"DROP {row[0].upper()} {name}")
+
+
 def build(conn: sqlite3.Connection, models_dir: Path = MODELS) -> list[dict]:
     timings = []
     for m in manifest(models_dir):
         sql = (models_dir / m["path"]).read_text().strip().rstrip(";")
         kind = "VIEW" if m["materialized"] == "view" else "TABLE"
         started = time.perf_counter()
-        conn.execute(f"DROP VIEW IF EXISTS {m['name']}")
-        conn.execute(f"DROP TABLE IF EXISTS {m['name']}")
+        drop_existing(conn, m["name"])
         conn.execute(f"CREATE {kind} {m['name']} AS {sql}")
         for cols in m.get("indexes", []):
             if kind == "VIEW":

@@ -28,3 +28,16 @@ CREATE TABLE IF NOT EXISTS load_log (
     rows       INTEGER NOT NULL,
     loaded_at  TEXT NOT NULL
 );
+
+-- One row per refresh run.
+CREATE TABLE IF NOT EXISTS refresh_log (
+    run_id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    started_at      TEXT NOT NULL,
+    finished_at     TEXT,
+    files_loaded    INTEGER,
+    files_replaced  INTEGER,
+    fct_rows        INTEGER,
+    latest_order    TEXT,
+    status          TEXT,
+    details         TEXT
+);
