@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Sales KPIs{% endblock %} · KPI Board</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+</head>
+<body>
+<div class="shell">
+  <nav class="side">
+    <div class="brand"><i></i>KPI Board</div>
+    {% for endpoint, label in nav %}
+      <a href="{{ url_for(endpoint) }}" class="{{ 'on' if request.endpoint == endpoint else '' }}">{{ label }}</a>
+    {% endfor %}
+    <div class="fresh">
+      {% if last_refresh %}
+        <span class="dot {{ last_refresh.status }}"></span>Refreshed {{ last_refresh.finished_at or last_refresh.started_at }}<br>
+        Data to {{ last_refresh.latest_order }}
+      {% else %}No refresh yet{% endif %}
+    </div>
+  </nav>
+  <main>{% block content %}{% endblock %}</main>
+</div>
+</body>
+</html>

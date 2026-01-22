@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Overview{% endblock %}
+{% block content %}
+<header class="top">
+  <div>
+    <h1>Executive overview</h1>
+    <p>{{ data.segment }} · {{ data.month }} · YTD {{ money(data.ytd_revenue) }} of {{ money(data.ytd_target) }} plan ({{ '%.0f%%' % (data.ytd_attainment * 100) }})</p>
+  </div>
+  <form class="filters" method="get">
+    <select name="month" onchange="this.form.submit()">
+      {% for m in months|reverse %}<option value="{{ m }}" {{ 'selected' if m == data.month }}>{{ m }}</option>{% endfor %}
+    </select>
+    <span class="pills">
+      {% for s in segments %}<a href="?month={{ data.month }}&segment={{ s|urlencode }}" class="{{ 'on' if s == data.segment }}">{{ s }}</a>{% endfor %}
+    </span>
+    <noscript><button>Apply</button></noscript>
+    <input type="hidden" name="segment" value="{{ data.segment }}">
+  </form>
+</header>
+
+<section class="tiles">
+  {% for t in data.tiles %}
+  <div class="tile">
+    <div class="label">{{ t.label }}</div>
+    <div class="value">{{ fmt(t.value, t.kind) }}</div>
+    {% for name in ('mom', 'yoy') %}
+      {% set d = t[name] %}
+      <span class="delta {{ 'flat' if d is none else ('up' if d > 0 else ('down' if d < 0 else 'flat')) }}">
+        {{ name|upper }} {{ fmt_delta(d, t.kind) }}</span>
+    {% endfor %}
+  </div>
+  {% endfor %}
+</section>
+
+<div class="grid-2">
+  <div class="card">
+    <h2>Revenue vs target <small class="legend"><span><i style="background:#4fd1c5"></i>Revenue</span><span><i style="background:#f6ad55"></i>Target</span><span>red dot = below target</span></small></h2>
+    {{ trend_chart }}
+  </div>
+  <div class="card">
+    <h2>Product mix <small>{{ data.month }}</small></h2>
+    <div class="mix">{{ mix_chart }}
+      <table>{% for row in mix %}<tr><td><span class="swatch" style="background:{{ palette[loop.index0 % palette|length] }}"></span>{{ row.product_line }}</td><td class="n">{{ '%.0f%%' % (row.margin_pct * 100) }} margin</td></tr>{% endfor %}</table>
+    </div>
+  </div>
+</div>
+{% endblock %}
