@@ -98,3 +98,43 @@ def hbars(labels: list[str], values: list[float], fmt=money, width: int = 360, b
         out.append(f'<text x="{left + bw + 8:.1f}" y="{y + 17}" font-size="12" fill="#e6ebf5">{fmt(v)}</text>')
     out.append("</svg>")
     return Markup("".join(out))
+
+
+def heat_color(value: float | None, metric: str) -> str:
+    """Navy at 0 to cyan at the top of the scale (100% customers, 120% revenue)."""
+    if value is None or value != value:
+        return "transparent"
+    top = 1.2 if metric == "revenue_retention" else 1.0
+    t = max(0.0, min(value / top, 1.0))
+    lo, hi = (27, 37, 57), (79, 209, 197)
+    r, g, b = (round(a + (c - a) * t) for a, c in zip(lo, hi))
+    return f"rgb({r},{g},{b})"
+
+
+def curves(series: dict[str, list[float]], width: int = 760, height: int = 240) -> Markup:
+    left, right, top, bottom = 44, 110, 12, 28
+    w, h = width - left - right, height - top - bottom
+    n = max(len(v) for v in series.values())
+    sx = lambda i: left + w * i / max(n - 1, 1)
+    sy = lambda v: top + h - h * v
+    out = [f'<svg viewBox="0 0 {width} {height}" class="chart" {FONT} role="img" aria-label="Retention curves">']
+    for k in range(5):
+        v = k / 4
+        out.append(f'<line x1="{left}" x2="{left + w}" y1="{sy(v):.1f}" y2="{sy(v):.1f}" stroke="{GRID}"/>')
+        out.append(f'<text x="{left - 8}" y="{sy(v) + 4:.1f}" text-anchor="end" font-size="11" fill="{TEXT}">{v:.0%}</text>')
+    for i in range(n):
+        out.append(f'<text x="{sx(i):.1f}" y="{height - 8}" text-anchor="middle" font-size="11" fill="{TEXT}">M{i}</text>')
+    labels = []
+    for j, (name, values) in enumerate(series.items()):
+        color = SERIES[j % len(SERIES)]
+        pts = [(sx(i), sy(v)) for i, v in enumerate(values) if v is not None and v == v]
+        out.append(f'<polyline points="{" ".join(f"{x:.1f},{y:.1f}" for x, y in pts)}" fill="none" '
+                   f'stroke="{color}" stroke-width="2.2"/>')
+        labels.append([pts[-1][1] + 4, pts[-1][0] + 8, color, f"{name} {values[len(pts) - 1]:.0%}"])
+    labels.sort()
+    for i in range(1, len(labels)):
+        labels[i][0] = max(labels[i][0], labels[i - 1][0] + 14)
+    for y, x, color, text in labels:
+        out.append(f'<text x="{x:.1f}" y="{y:.1f}" font-size="12" fill="{color}">{escape(text)}</text>')
+    out.append("</svg>")
+    return Markup("".join(out))

@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Cohorts{% endblock %}
+{% block content %}
+<header class="top">
+  <div>
+    <h1>Cohort retention</h1>
+    <p>Customers grouped by the month of their first completed order.
+      {% if metric == 'customer_retention' %}Cells show the share of the cohort that ordered again N months later.
+      {% else %}Cells show cohort revenue N months later as a share of its first-month revenue.{% endif %}</p>
+  </div>
+  <div class="pills">
+    {% for s in segments %}<a href="?segment={{ s|urlencode }}&metric={{ metric }}" class="{{ 'on' if s == segment }}">{{ s }}</a>{% endfor %}
+  </div>
+</header>
+
+<div class="card">
+  <h2>Pooled retention by segment <small>only cohorts old enough count at each age</small></h2>
+  {{ curve_chart }}
+</div>
+
+<div class="card">
+  <h2>
+    <span>{{ segment }} · {{ 'Customer' if metric == 'customer_retention' else 'Revenue' }} retention</span>
+    <small class="pills">
+      <a href="?segment={{ segment|urlencode }}&metric=customer_retention" class="{{ 'on' if metric == 'customer_retention' }}">Customers</a>
+      <a href="?segment={{ segment|urlencode }}&metric=revenue_retention" class="{{ 'on' if metric == 'revenue_retention' }}">Revenue</a>
+    </small>
+  </h2>
+  <table class="heat">
+    <thead><tr><th>Cohort</th><th class="n">Size</th>{% for a in ages %}<th class="n">M{{ a }}</th>{% endfor %}</tr></thead>
+    <tbody>
+    {% for row in grid %}
+      <tr><td class="cohort">{{ row.cohort }}</td><td class="size">{{ row.size }}</td>
+      {% for v in row['values'] %}
+        <td style="background: {{ heat(v, metric) }}; color: {{ '#06201d' if v is not none and v == v and v > 0.55 else '#e6ebf5' }}">
+          {{ '%.0f' % (v * 100) if v is not none and v == v else '' }}</td>
+      {% endfor %}</tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

@@ -7,10 +7,10 @@ from pathlib import Path
 from flask import Flask, g, render_template, request
 
 from . import kpis
-from .charts import SERIES, donut, money, revenue_vs_target
+from .charts import SERIES, curves, donut, heat_color, money, revenue_vs_target
 from .refresh import history
 
-NAV = [("overview", "Overview")]
+NAV = [("overview", "Overview"), ("cohorts", "Cohorts")]
 
 
 def fmt(value, kind: str) -> str:
@@ -73,5 +73,19 @@ def create_app(db_path: str | Path, landing: str | Path | None = None) -> Flask:
             "overview.html", data=data, months=all_months, mix=mix.to_dict("records"),
             trend_chart=revenue_vs_target(list(tr["month"]), list(tr["revenue"]), list(tr["revenue_target"])),
             mix_chart=donut(list(mix["product_line"]), list(mix["revenue"])))
+
+    @app.route("/cohorts")
+    def cohorts():
+        segment = request.args.get("segment", "All")
+        metric = request.args.get("metric", "customer_retention")
+        if segment not in kpis.SEGMENTS or metric not in ("customer_retention", "revenue_retention"):
+            return render_template("error.html", message="Unknown segment or metric"), 404
+        grid = kpis.cohort_grid(db(), segment, metric)
+        ages = [c for c in grid.columns if c != "size"]
+        rows = [{"cohort": cohort, "size": int(r["size"]), "values": [r[a] for a in ages]}
+                for cohort, r in grid.iterrows()]
+        series = {s: list(kpis.retention_curve(db(), s)["retention"]) for s in kpis.SEGMENTS}
+        return render_template("cohorts.html", segment=segment, metric=metric, ages=ages, grid=rows,
+                               heat=heat_color, curve_chart=curves(series))
 
     return app
