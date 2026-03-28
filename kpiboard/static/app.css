@@ -51,3 +51,4 @@ td.n, th.n { text-align: right; }
 .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 8px; }
 @media (max-width: 1280px) { .grid-2 { grid-template-columns: 1fr; } }
 @media (max-width: 900px) { .tiles { grid-template-columns: repeat(2, 1fr); } .shell { grid-template-columns: 1fr; } nav.side { display: none; } }
+svg.hbars { max-width: 460px; }

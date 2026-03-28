@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Data health{% endblock %}
+{% block content %}
+<header class="top">
+  <div><h1>Data health</h1><p>Refresh runs, model build times and data checks from the latest run.</p></div>
+  {% if can_refresh %}
+  <form method="post" action="{{ url_for('run_refresh') }}"><button class="primary">Refresh now</button></form>
+  {% endif %}
+</header>
+{% if message %}<div class="card"><span class="dot {{ message.status }}"></span>{{ message.text }}</div>{% endif %}
+<div class="grid-2">
+  <div class="card">
+    <h2>Checks <small>latest run</small></h2>
+    <table><thead><tr><th>Check</th><th>Severity</th><th class="n">Failing rows</th><th>Result</th></tr></thead><tbody>
+    {% for c in details.get('checks', []) %}
+      <tr><td>{{ c.name }}</td><td class="muted">{{ c.severity }}</td><td class="n">{{ c.failures }}</td>
+        <td><span class="dot {{ 'ok' if c.passed else ('failed' if c.severity == 'error' else 'warn') }}"></span>{{ 'pass' if c.passed else 'fail' }}</td></tr>
+    {% endfor %}
+    </tbody></table>
+  </div>
+  <div class="card">
+    <h2>Models <small>latest build</small></h2>
+    <table><thead><tr><th>Model</th><th>Type</th><th class="n">Rows</th><th class="n">Seconds</th></tr></thead><tbody>
+    {% for m in details.get('models', []) %}
+      <tr><td>{{ m.model }}</td><td class="muted">{{ m.materialized }}</td><td class="n">{{ '{:,}'.format(m.rows) }}</td><td class="n">{{ '%.3f' % m.seconds }}</td></tr>
+    {% endfor %}
+    </tbody></table>
+  </div>
+</div>
+<div class="card">
+  <h2>Refresh runs</h2>
+  <table><thead><tr><th>Run</th><th>Started (UTC)</th><th>Status</th><th class="n">Files loaded</th><th class="n">Re-delivered</th><th class="n">Fact rows</th><th>Data to</th></tr></thead><tbody>
+  {% for r in runs %}
+    <tr><td>#{{ r.run_id }}</td><td>{{ r.started_at }}</td><td><span class="dot {{ r.status }}"></span>{{ r.status }}</td>
+      <td class="n">{{ r.files_loaded if r.files_loaded is not none else '–' }}</td><td class="n">{{ r.files_replaced if r.files_replaced is not none else '–' }}</td>
+      <td class="n">{{ '{:,}'.format(r.fct_rows) if r.fct_rows is not none else '–' }}</td><td>{{ r.latest_order or '–' }}</td></tr>
+  {% endfor %}
+  </tbody></table>
+</div>
+{% endblock %}

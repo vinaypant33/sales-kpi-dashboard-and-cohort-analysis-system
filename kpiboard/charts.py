@@ -87,7 +87,7 @@ def hbars(labels: list[str], values: list[float], fmt=money, width: int = 360, b
     left = 110
     v_max = max(values) if values and max(values) > 0 else 1.0
     height = bar_h * len(labels) + 4
-    out = [f'<svg viewBox="0 0 {width} {height}" class="chart" {FONT}>']
+    out = [f'<svg viewBox="0 0 {width} {height}" class="chart hbars" {FONT}>']
     for i, (label, v) in enumerate(zip(labels, values)):
         y = i * bar_h
         bw = (width - left - 70) * v / v_max

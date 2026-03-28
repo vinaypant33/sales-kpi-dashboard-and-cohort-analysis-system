@@ -4,13 +4,13 @@ from __future__ import annotations
 import sqlite3
 from pathlib import Path
 
-from flask import Flask, g, render_template, request
+from flask import Flask, abort, g, jsonify, redirect, render_template, request, url_for
 
 from . import kpis
-from .charts import SERIES, curves, donut, heat_color, money, revenue_vs_target
-from .refresh import history
+from .charts import SERIES, curves, donut, hbars, heat_color, money, revenue_vs_target
+from .refresh import history, last_details, refresh
 
-NAV = [("overview", "Overview"), ("cohorts", "Cohorts")]
+NAV = [("overview", "Overview"), ("segments", "Segments"), ("cohorts", "Cohorts"), ("health", "Data health")]
 
 
 def fmt(value, kind: str) -> str:
@@ -87,5 +87,66 @@ def create_app(db_path: str | Path, landing: str | Path | None = None) -> Flask:
         series = {s: list(kpis.retention_curve(db(), s)["retention"]) for s in kpis.SEGMENTS}
         return render_template("cohorts.html", segment=segment, metric=metric, ages=ages, grid=rows,
                                heat=heat_color, curve_chart=curves(series))
+
+    @app.route("/segments")
+    def segments():
+        sel = selected()
+        if sel is None:
+            return render_template("error.html", message="Unknown month"), 404
+        all_months, month, _ = sel
+        table = kpis.segment_table(db(), month)
+        parts = table[table["segment"] != "All"]
+        return render_template(
+            "segments.html", month=month, months=all_months, rows=table.to_dict("records"),
+            seg_bars=hbars(list(parts["segment"]), list(parts["revenue"])),
+            cust_bars=hbars(list(parts["segment"]), list(parts["active_customers"]), fmt=lambda v: f"{v:,.0f}"))
+
+    @app.route("/health")
+    def health():
+        status = request.args.get("status")
+        message = {"status": status, "text": request.args.get("text", "")} if status else None
+        return render_template("health.html", runs=history(db(), limit=15), details=last_details(db()),
+                               can_refresh=bool(app.config["LANDING"]), message=message)
+
+    @app.post("/refresh")
+    def run_refresh():
+        if not app.config["LANDING"]:
+            abort(404)
+        result = refresh(db(), app.config["LANDING"])
+        text = (f"Run #{result['run_id']}: {len(result['loaded'])} new files, "
+                f"{len(result['replaced'])} re-delivered, data to {result['latest_order']}")
+        return redirect(url_for("health", status=result["status"], text=text))
+
+    # JSON API for other tools (spreadsheets, notebooks, alerting)
+    @app.route("/api/months")
+    def api_months():
+        return jsonify(kpis.months(db()))
+
+    @app.route("/api/overview")
+    def api_overview():
+        sel = selected()
+        if sel is None:
+            return jsonify(error="unknown month or segment"), 404
+        _, month, segment = sel
+        return jsonify(kpis.overview(db(), month, segment))
+
+    @app.route("/api/segments")
+    def api_segments():
+        sel = selected()
+        if sel is None:
+            return jsonify(error="unknown month"), 404
+        table = kpis.segment_table(db(), sel[1])
+        return jsonify(table.astype(object).where(table.notna(), None).to_dict("records"))
+
+    @app.route("/api/cohorts")
+    def api_cohorts():
+        segment = request.args.get("segment", "All")
+        metric = request.args.get("metric", "customer_retention")
+        try:
+            grid = kpis.cohort_grid(db(), segment, metric)
+        except ValueError as exc:
+            return jsonify(error=str(exc)), 400
+        grid.columns = [str(c) for c in grid.columns]
+        return jsonify(grid.astype(object).where(grid.notna(), None).reset_index().to_dict("records"))
 
     return app

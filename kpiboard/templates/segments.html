@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Segments{% endblock %}
+{% block content %}
+<header class="top">
+  <div><h1>Segment performance</h1><p>{{ month }} against last month, last year and plan.</p></div>
+  <form class="filters" method="get">
+    <select name="month" onchange="this.form.submit()">
+      {% for m in months|reverse %}<option value="{{ m }}" {{ 'selected' if m == month }}>{{ m }}</option>{% endfor %}
+    </select>
+    <noscript><button>Apply</button></noscript>
+  </form>
+</header>
+<div class="card">
+  <table>
+    <thead><tr><th>Segment</th><th class="n">Revenue</th><th class="n">Share</th><th class="n">MoM</th><th class="n">YoY</th>
+      <th class="n">vs plan</th><th class="n">Margin</th><th class="n">AOV</th><th class="n">Active</th><th class="n">New</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr>
+        <td>{% if r.segment == 'All' %}<b>All segments</b>{% else %}{{ r.segment }}{% endif %}</td>
+        <td class="n">{{ money(r.revenue) }}</td>
+        <td class="n">{{ '%.0f%%' % (r.share * 100) }}</td>
+        {% for key in ('mom', 'yoy') %}
+          <td class="n"><span class="delta {{ 'flat' if r[key] != r[key] else ('up' if r[key] > 0 else 'down') }}">{{ '–' if r[key] != r[key] else '%+.1f%%' % (r[key] * 100) }}</span></td>
+        {% endfor %}
+        <td class="n"><span class="delta {{ 'up' if r.target_attainment >= 1 else 'down' }}">{{ '%.0f%%' % (r.target_attainment * 100) }}</span></td>
+        <td class="n">{{ '%.1f%%' % (r.margin_pct * 100) }}</td>
+        <td class="n">{{ money(r.avg_order_value) }}</td>
+        <td class="n">{{ '{:,}'.format(r.active_customers) }}</td>
+        <td class="n">{{ r.new_customers }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+<div class="grid-2">
+  <div class="card"><h2>Revenue by segment <small>{{ month }}</small></h2>{{ seg_bars }}</div>
+  <div class="card"><h2>Active customers <small>{{ month }}</small></h2>{{ cust_bars }}</div>
+</div>
+{% endblock %}
