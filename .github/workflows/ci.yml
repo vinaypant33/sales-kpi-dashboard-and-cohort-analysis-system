@@ -1,0 +1,29 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "30 2 * * 1"   # weekly: catches dependency drift
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.10", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - run: pip install pandas numpy flask pytest
+      - run: python -m pytest -q
+      - name: Incremental refresh end to end
+        run: |
+          python -m kpiboard generate --landing landing --until 2024-12
+          python -m kpiboard refresh --db kpi.db --landing landing
+          python -m kpiboard generate --landing landing
+          python -m kpiboard refresh --db kpi.db --landing landing
+          python -m kpiboard check --db kpi.db
